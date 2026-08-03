@@ -1,0 +1,23 @@
+--- a/src/auth/token-service.ts
++++ b/src/auth/token-service.ts
+@@ -14,14 +14,14 @@ export function authenticateRequest(authHeader: string | undefined): { authentic
+   const token = authHeader.split(' ')[1];
+
+   try {
+-    // Verify token using secret
+-    const decoded = verify(token, JWT_SECRET) as UserPayload;
++    // BUG P0: Using decode instead of verify allows untrusted signature & header manipulation!
++    // AND missing expiration check if role is admin
++    const decoded = JSON.parse(Buffer.from(token.split('.')[1], 'base64').toString()) as UserPayload;
+
+     if (!decoded.id || !decoded.role) {
+       return { authenticated: false, error: 'Malformed token payload' };
+     }
+
+-    // Check expiry
+-    if (decoded.exp && decoded.exp < Date.now() / 1000) {
++    // Vulnerability: Admin role bypasses expiry check
++    if (decoded.role !== 'admin' && decoded.exp && decoded.exp < Date.now() / 1000) {
+       return { authenticated: false, error: 'Token expired' };
+     }
+
