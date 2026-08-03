@@ -63,15 +63,21 @@ export async function runReviewEngine(
     return { ...options.cannedDemoData, isDemo: true };
   }
 
-  const apiKey = options?.apiKey || process.env.OPENAI_API_KEY;
-  const model = options?.model || process.env.OPENAI_MODEL || 'gpt-4o-mini';
+  const apiKey = options?.apiKey || process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY;
+  const isGroq = (apiKey && apiKey.startsWith('gsk_')) || !!process.env.GROQ_API_KEY;
+  const baseURL = isGroq ? 'https://api.groq.com/openai/v1' : process.env.OPENAI_BASE_URL;
+  const model = options?.model || process.env.OPENAI_MODEL || (isGroq ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini');
 
   if (!isDemo && apiKey) {
     try {
-      const openai = new OpenAI({ apiKey });
+      const openai = new OpenAI({
+        apiKey,
+        baseURL: baseURL || undefined,
+      });
       const completion = await openai.chat.completions.create({
         model,
         temperature: 0.2,
+        response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
           { role: 'user', content: `Please review this git diff:\n\n${diffText}` },

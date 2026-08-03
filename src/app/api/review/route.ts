@@ -10,10 +10,9 @@ export async function POST(req: NextRequest) {
     const userApiKey = body.options?.apiKey;
     const forceMode = body.options?.mode;
 
-    const envDemo = process.env.DEMO_MODE !== 'false';
-    const serverKey = process.env.OPENAI_API_KEY;
+    const serverKey = process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY;
 
-    const isDemo = forceMode === 'demo' || envDemo || (!userApiKey && !serverKey);
+    const isDemo = forceMode === 'demo' || (process.env.DEMO_MODE === 'true') || (!userApiKey && !serverKey);
 
     let cannedData: ReviewResponse | undefined = undefined;
 
